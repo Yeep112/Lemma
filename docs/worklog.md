@@ -33,6 +33,8 @@
 - 雲端第一次（run 52921789616）：Windows 3.9／3.12／3.14、Mac、Chromium 過；WebKit 抓到**書存不進手機**——IndexedDB 直接放 Blob，WebKit 不穩（私密瀏覽直接不給存）。
   改成書切成 1 MB 一塊的 ArrayBuffer（`parts`；整本都在了才登記進 `books`，放到一半的下次打開清掉）、圖也存 ArrayBuffer，下載時收一段存一段。
   順便把 Daybook 的「Safari 打開儲存空間沒回應就再開一次」搬過來。**以後要存進 IndexedDB 的檔案都用 ArrayBuffer，不要放 Blob。**
+- pending 第一次（run 52926820170，和 claude/v0.1.0 全過的 52926224491 同一份檔）Windows 沒過一項：Lemma 沒開時存的題目，檔名用時間排順序，Windows 的時鐘約 15 毫秒才跳一格，
+  同一格裡存兩次順序會亂、**舊的蓋掉新的**。`ai.keep_for_later` 改成一定排在前一個後面。
 - 新 repo 開好的前半小時推上去 Actions 不會開跑（沒有任何訊息），過一陣子再推一次就好，不是 workflow 的問題。
 
 **還沒做**

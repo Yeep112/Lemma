@@ -264,6 +264,16 @@ class SwitchTest(AIBase):
         self.ask("POST", "/api/ai", {"do": "mode", "mode": "off"})
         self.assertFalse(os.path.exists(ai.inbox()) or os.path.exists(ai.info_path()))
 
+    def test_the_inbox_keeps_its_order_when_the_clock_stands_still(self):
+        self.ask("POST", "/api/ai", {"do": "mode", "mode": "in"})
+        self.ai.stop()
+        with mock.patch.object(ai.time, "time_ns", return_value=1_800_000_000_000_000_000):      # Windows：同一格時鐘裡存了好幾次
+            first = self.row(self.tool("save_solution", **SOLVED))
+            for i in range(12):
+                self.tool("save_solution", **dict(SOLVED, id=first["id"], title=f"第 {i} 次"))
+        self.ai.start(self.port)
+        self.assertEqual([c["title"] for c in self.cards()], ["第 11 次"])
+
     def test_the_inbox_waits_when_the_disk_is_not_there(self):
         self.ask("POST", "/api/ai", {"do": "mode", "mode": "in"})
         self.ai.stop()

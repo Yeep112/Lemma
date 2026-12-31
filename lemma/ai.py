@@ -97,12 +97,16 @@ OPEN = tuple(t["name"] for t in TOOLS if t.get("open"))        # 只進不出的
 def keep_for_later(tool, args):
     """Lemma 沒開：先放進收件夾（mcp.py 用）。使用者沒有打開連線、東西太大、放太多 → None。"""
     folder = inbox()
-    if tool not in OPEN or not isinstance(args, dict) or not os.path.isdir(folder) or len(os.listdir(folder)) >= MAX_WAITING:
+    if tool not in OPEN or not isinstance(args, dict) or not os.path.isdir(folder):
+        return None
+    there = os.listdir(folder)
+    if len(there) >= MAX_WAITING:
         return None
     args = dict(args, id=args["id"] if is_id(args.get("id")) else new_id())
     if len(json.dumps(args)) > MAX_FILE // 2:
         return None
-    paths.write_json(os.path.join(folder, f"{time.time_ns():020d}-{secrets.token_hex(4)}.json"), {"tool": tool, "args": args})
+    last = max((int(n[:20]) for n in there if re.match(r"\d{20}-", n)), default=0)       # Windows 的時鐘約 15 毫秒才跳一格：一定排在前一個後面，不然舊的會蓋掉新的
+    paths.write_json(os.path.join(folder, f"{max(time.time_ns(), last + 1):020d}-{secrets.token_hex(4)}.json"), {"tool": tool, "args": args})
     return {"say": "Lemma 現在沒開，先放在這台電腦的收件夾，下次打開 Lemma 就會收進去。要補充就帶這個 id 再存一次。", "id": args["id"]}
 
 
