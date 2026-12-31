@@ -1,0 +1,55 @@
+<!doctype html>
+<!-- spellcheck、writingsuggestions 關掉：瀏覽器的雲端拼字、寫作建議會把打的字送出去；整頁都繼承這兩個。 -->
+<html lang="zh-Hant" translate="no" spellcheck="false" writingsuggestions="false">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 這一頁只能讀自己的檔案、只能連自己：技術上連不到任何別的網站（tests/test_repo.py 會檢查這一行還在）。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<!-- 電腦版的程式送這一頁時會把下面的內容換成通行碼；在網站上（手機）它維持原樣，資料就存在這台裝置裡。 -->
+<meta name="lemma-pc" content="__LEMMA_PC__">
+<!-- 手機從自己電腦的 Lemma 打開時，電腦會把下面換成 1：可以和那台電腦同步。公開網站上維持原樣，沒有同步。 -->
+<meta name="lemma-sync" content="__LEMMA_SYNC__">
+<meta name="lemma-ui" content="__LEMMA_UI__">
+<meta name="theme-color" content="#fbe3ec">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lemma">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<meta name="referrer" content="no-referrer">
+<meta name="google" content="notranslate">
+<title>Lemma</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="nav" id="nav" aria-label="主選單"></nav>
+<div class="stage">
+  <div class="banner" id="banner" role="alert" hidden></div>
+  <main id="main" tabindex="-1"></main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<noscript><p>Lemma 需要 JavaScript 才能用。</p></noscript>
+<script src="version.js"></script>
+<script src="spec.js"></script>
+<script src="terms.js"></script>
+<script src="core.js"></script>
+<script src="check.js"></script>
+<script src="art.js"></script>
+<script src="store.js"></script>
+<script src="sync.js"></script>
+<script src="qr.js"></script>
+<script src="demo.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="ui.js"></script>
+<script src="read.js"></script>
+<script src="topic.js"></script>
+<script src="digit.js"></script>
+<script src="plot.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

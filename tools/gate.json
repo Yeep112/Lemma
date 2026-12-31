@@ -1,0 +1,21 @@
+{
+ "說明": "收更新時，舊版照這一份檢查新版（lemma/yeep_core/updategate.py）。watch：改到一定會停下來問使用者；keep：這幾行字少了要問；look：只提一行。可以加嚴，放寬要先問使用者。",
+ "watch": [
+  "tools/gate.json", "tools/receive.py", "tools/lock.py", "tools/net_audit.js", "tests/fixtures/exits.json",
+  "Lemma.pyw", "收更新.bat", "收更新.command", "設定防火牆.bat", "lemma/lock.py", "lemma/yeep_core/updategate.py", "lemma/yeep_core/netlock.py",
+  "docs/pdf.mjs", "docs/vendor/_vendor.json", "lemma/ai.py", "lemma/mcp.py"
+ ],
+ "keep": [
+  ["lemma/window.py", "\"--proxy-server=http://127.0.0.1:9\""],
+  ["lemma/window.py", "\"--host-resolver-rules=MAP * ~NOTFOUND"],
+  ["docs/index.html", "connect-src 'self'"],
+  [".github/workflows/test.yml", "node tools/net_audit.js"],
+  [".github/workflows/test.yml", "python tools/lock_check.py"],
+  ["lemma/server.py", "X-Lemma-Key"],
+  ["lemma/server.py", "secrets.compare_digest(self.headers.get(\"X-Lemma-AI\""],
+  ["docs/pdf.mjs", "isEvalSupported: false"],
+  ["docs/pdf.mjs", "useWasm: false"],
+  ["docs/pdf.mjs", "enableXfa: false"]
+ ],
+ "look": ["lemma/server.py", "lemma/phone.py", "lemma/tailnet.py", "lemma/hub.py", "lemma/window.py", "lemma/store.py", "docs/index.html", "docs/sync.js", "docs/spec.js", ".github/workflows/*"]
+}

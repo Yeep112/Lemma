@@ -1,0 +1,31 @@
+{
+  "yeep": 1,
+  "id": "lemma",
+  "name": "Lemma",
+  "tagline": "讀課本和論文、解題、複習；書和筆記只留在自己的裝置",
+  "plain": "讀書和解題用的：把課本放進來，題目一步一步看懂，忘記之前提醒你複習",
+  "icon": "assets/lemma.png",
+  "color": "#b8235f",
+  "group": "life",
+  "repo": "Yeep112/Lemma",
+  "launch": [
+    "Lemma.pyw"
+  ],
+  "accepts": [
+    "view"
+  ],
+  "version": {
+    "file": "release.json",
+    "json": "version"
+  },
+  "actions": [
+    {
+      "label": "使用說明",
+      "open": "README.md"
+    },
+    {
+      "label": "手機版",
+      "url": "https://yeep112.github.io/Lemma/"
+    }
+  ]
+}

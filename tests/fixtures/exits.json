@@ -1,0 +1,86 @@
+{
+ "說明": "資料會從哪裡出去的清單。新增任何一個，tests/test_exits.py 就會沒過：先想清楚誰拿得到、技術上擋不擋得住（docs/隱私.md），會多給人看到的要先問使用者，再加進來。",
+ "自己的視窗（只聽 127.0.0.1，要通行碼）": [
+  "/api/ai",
+  "/api/ai-checked",
+  "/api/alive",
+  "/api/book",
+  "/api/book-drop",
+  "/api/bye",
+  "/api/changes",
+  "/api/folder",
+  "/api/items",
+  "/api/open-folder",
+  "/api/phone",
+  "/api/pic",
+  "/api/ping",
+  "/api/prefs",
+  "/api/put",
+  "/api/raise",
+  "/api/space",
+  "/api/stay"
+ ],
+ "配對過的手機（使用者自己的 Tailscale）": [
+  "/sync/book",
+  "/sync/have",
+  "/sync/pair",
+  "/sync/pic",
+  "/sync/run"
+ ],
+ "Claude 的小程式（只聽 127.0.0.1，另外一把金鑰，使用者打開才有）": [
+  "/ai/run"
+ ],
+ "Claude 叫得到的工具（看：會送到 Claude；寫：只進不出）": {
+  "save_solution": "寫",
+  "list_questions": "看",
+  "get_question": "看",
+  "submit_answer": "寫",
+  "list_notes": "看",
+  "get_picture": "看",
+  "submit_tex": "寫",
+  "add_note": "寫"
+ },
+ "Python 裡能連線、能叫別的程式的模組": {
+  "app.py": [
+   "subprocess",
+   "urllib.error",
+   "urllib.request"
+  ],
+  "mcp.py": [
+   "urllib.error",
+   "urllib.request"
+  ],
+  "paths.py": [
+   "socket"
+  ],
+  "phone.py": [
+   "socket",
+   "webbrowser"
+  ],
+  "server.py": [
+   "socketserver",
+   "subprocess"
+  ],
+  "shortcut.py": [
+   "subprocess"
+  ],
+  "tailnet.py": [
+   "subprocess"
+  ],
+  "window.py": [
+   "subprocess",
+   "webbrowser"
+  ]
+ },
+ "畫面裡會送出東西的地方（檔案：幾處）": {
+  "store.js": 1,
+  "sw.js": 1,
+  "sync.js": 1
+ },
+ "Yeep Hub 卡片（別的軟體讀得到）": [
+  "line",
+  "running",
+  "items",
+  "updated"
+ ]
+}
