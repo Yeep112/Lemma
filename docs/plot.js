@@ -10,11 +10,11 @@
   function pairs(p) { var out = []; for (var i = 0; i + 1 < (p || []).length; i += 2) out.push([p[i], p[i + 1]]); return out; }
 
   P.show = function (main, id, to) {
-    var c = S.get(id), dead = false, image = null, data = null, W = 1, H = 1, mode = "axes", at = 0, now = 0, mine = [], was = [], drag = null, last = 0;
+    var c = S.get(id), dead = false, image = null, data = null, W = 1, H = 1, mode = "axes", at = 0, now = 0, mine = [], was = [], drag = null, hand = null, last = 0;
     var ax = [0, 1, 2, 3].map(function (i) { var a = (c.axes || [])[i]; return a && a.x !== undefined ? { x: a.x, y: a.y, v: a.v } : { v: a && a.v }; });
     var curves = (c.curves || []).map(function (k) { return { name: k.name || "", pts: pairs(k.p) }; }), logx = !!c.logx, logy = !!c.logy, xname = c.xname || "", yname = c.yname || "";
     if (ax.every(function (a) { return a.x !== undefined; })) mode = "auto";
-    var canvas = h("canvas"), over = svg("svg", { "aria-hidden": "true", preserveAspectRatio: "none" }), loupe = h("canvas", { "class": "loupe", width: 132, height: 132, hidden: true }), wrap = h("div", { "class": "stage-in", tabindex: "0", "aria-label": "圖：按一下放點，方向鍵微調" }, canvas, over, loupe), side = h("div", { "class": "stack" }), tell = h("p", { "class": "sub", role: "status" });
+    var canvas = h("canvas"), over = svg("svg", { "aria-hidden": "true", preserveAspectRatio: "none" }), loupe = h("canvas", { "class": "loupe", width: 132, height: 132, hidden: true }), wrap = h("div", { "class": "stage-in", tabindex: "0", "aria-label": "圖：按一下放點，方向鍵微調；用鍵盤放點：Enter 叫出準星，方向鍵移動，再按 Enter" }, canvas, over, loupe), side = h("div", { "class": "stack" }), tell = h("p", { "class": "sub", role: "status" });
     U.clear(main).appendChild(h("div", { "class": "stack" }, h("nav", { "class": "crumbs", "aria-label": "目前位置" }, h("a", { href: "#/cards" }, "題目"), h("a", { href: "#/card/" + id }, C.name(c))), h("h1", {}, "從圖讀數據"), h("div", { "class": "plot" }, h("div", { "class": "stage-out" }, wrap), side)));
 
     function frame() { return D.frame(ax.map(function (a) { return { x: a.x, y: a.y, v: a.v }; }), logx, logy); }
@@ -45,8 +45,14 @@
       g.imageSmoothingEnabled = false; g.fillStyle = "#fff"; g.fillRect(0, 0, 132, 132); g.drawImage(canvas, px - n / 2, py - n / 2, n, n, 0, 0, 132, 132); g.strokeStyle = "#c2185b"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(66, 0); g.lineTo(66, 132); g.moveTo(0, 66); g.lineTo(132, 66); g.stroke();
       var f = frame(); if (!f.why) { var v = f.at(p[0], p[1]); tell.textContent = "這裡是 " + D.show(v[0], 0) + "，" + D.show(v[1], 0); }
     }
+    /** 鍵盤用的準星：畫在圖上，旁邊放大給你看。 */
+    function aim() {
+      if (!hand) return;
+      var r = 5 * W / Math.max(200, wrap.clientWidth || W), x = hand[0] * W, y = hand[1] * H;
+      draw(); over.appendChild(svg("path", { "class": "aim", d: "M" + (x - 4 * r) + " " + y + "H" + (x + 4 * r) + "M" + x + " " + (y - 4 * r) + "V" + (y + 4 * r) })); zoom(hand);
+    }
     function spot(e) { var b = canvas.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)), Math.min(1, Math.max(0, (e.clientY - b.top) / b.height))]; }
-    wrap.addEventListener("pointerdown", function (e) { if (e.button || !image) return; e.preventDefault(); wrap.focus({ preventScroll: true }); wrap.setPointerCapture(e.pointerId); drag = { p: spot(e), id: e.pointerId }; if (mode === "wipe") step(); act(e, false); });
+    wrap.addEventListener("pointerdown", function (e) { if (e.button || !image) return; e.preventDefault(); hand = null; wrap.focus({ preventScroll: true }); wrap.setPointerCapture(e.pointerId); drag = { p: spot(e), id: e.pointerId }; if (mode === "wipe") step(); act(e, false); });
     wrap.addEventListener("pointermove", function (e) { if (!image) return; var p = spot(e); if (drag) { drag.p = p; act(e, false); } else if (e.pointerType === "mouse" && mode !== "wipe") zoom(p); });
     wrap.addEventListener("pointerup", function (e) { if (drag) { act(e, true); drag = null; } if (e.pointerType !== "mouse") loupe.hidden = true; });
     wrap.addEventListener("pointercancel", function () { drag = null; loupe.hidden = true; });
@@ -54,6 +60,15 @@
     wrap.addEventListener("keydown", function (e) {
       var d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], a = ax[last];
       if ((e.ctrlKey || e.metaKey) && e.key === "z") { e.preventDefault(); back(); return; }
+      if (!image || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === "Enter") {                                  // 不用滑鼠：Enter 叫出準星，方向鍵移動，再按 Enter ＝ 在那裡點一下
+        e.preventDefault();
+        if (!hand) { hand = a && a.x !== undefined ? [a.x, a.y] : [0.5, 0.5]; aim(); tell.textContent = "方向鍵移動準星（Shift 快一點），Enter 放下"; return; }
+        drag = { p: hand.slice() }; if (mode === "wipe") step(); act(e, true); drag = null; aim();
+        return;
+      }
+      if (hand && e.key === "Escape") { e.preventDefault(); hand = null; loupe.hidden = true; draw(); return; }
+      if (hand && d) { e.preventDefault(); hand = [0, 1].map(function (i) { return Math.min(1, Math.max(0, hand[i] + d[i] * (e.shiftKey ? 10 : 1) / (i ? H : W))); }); aim(); return; }
       if (mode !== "axes" || !d || !a || a.x === undefined) return;
       e.preventDefault(); a.x = Math.min(1, Math.max(0, a.x + d[0] * (e.shiftKey ? 5 : 0.5) / W)); a.y = Math.min(1, Math.max(0, a.y + d[1] * (e.shiftKey ? 5 : 0.5) / H)); zoom([a.x, a.y]); save(); draw(); numbers();
     });

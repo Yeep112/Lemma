@@ -130,6 +130,12 @@ async function website(browser, kind) {
     assert.equal(await page.evaluate(() => LemmaStore.all().length), before);
     await go(page, "#/shelf"); await page.click("[data-book] a"); await page.waitForSelector(".reader[data-ready]"); await until(() => page.$eval(".page canvas", (c) => c.width > 100), "沒有網路也讀得到書");
   }
+  // 全部刪掉：勾了才按得下去，刪完是空的書架、儲存空間裡什麼都沒有
+  await go(page, "#/settings"); await page.click("[data-act=wipe]"); await page.waitForSelector("dialog[open] [data-act=wipe-go]");
+  assert.equal(await page.isDisabled("[data-act=wipe-go]"), true); await layout(page, kind + " 全部刪掉"); await page.check("dialog[open] input[type=checkbox]"); await page.click("[data-act=wipe-go]");
+  await page.waitForSelector("dialog", { state: "detached" }); await page.waitForSelector("html[data-ready]");
+  await until(() => page.evaluate(() => window.LemmaStore && LemmaStore.all().length === 0 && Object.keys(LemmaStore.held).length === 0), "全部刪掉了");
+  assert.equal(await page.evaluate(() => new Promise((ok) => { const r = indexedDB.open("lemma"); r.onsuccess = () => { const q = r.result.transaction("parts").objectStore("parts").count(); q.onsuccess = () => { r.result.close(); ok(q.result); }; }; })), 0);
   await cx.close(); web.stop();
 }
 
@@ -157,6 +163,20 @@ async function desktop(browser, kind) {
     await page.mouse.move(b.x + b.width * 0.08, b.y + b.height * 0.07); await page.mouse.down(); await page.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.2); await page.mouse.move(b.x + b.width * 0.92, b.y + b.height * 0.28); await page.mouse.up();
     await page.waitForSelector(".pick"); if (n === 2 && what === "q") await shot(page, kind + "-電腦-框題目"); await page.click(".pick [data-kind=" + what + "]"); await page.waitForSelector(".page[data-page='" + n + "'] " + (mark || ".mark." + what));
   };
+  // 剛改完就關掉／重新整理：排著隊還沒存的也要在
+  let stuck = 1; await page.route("**/api/put", async (r) => { if (stuck-- > 0) { await sleep(4000); await r.abort().catch(() => {}); } else await r.continue(); });      // 正在存的那一次卡住
+  await page.evaluate(() => { for (let i = 0; i < 30; i++) LemmaStore.put({ id: "lastwordslastwords01", t: "card", kind: "note", title: "最後一句", text: "第 " + i + " 次" }); location.reload(); });
+  await page.waitForFunction(() => document.documentElement.dataset.ready && window.LemmaStore && LemmaStore.get("lastwordslastwords01")); await page.reload(); await page.waitForSelector("html[data-ready]");
+  assert.equal(await page.evaluate(() => LemmaStore.get("lastwordslastwords01").text), "第 29 次"); await page.unroute("**/api/put"); await page.evaluate(() => { LemmaStore.drop("lastwordslastwords01"); return LemmaStore.settled(); });
+  await page.waitForSelector(".reader[data-ready]"); await page.click(".num"); await page.keyboard.type("2"); await page.keyboard.press("Enter"); await until(() => page.$eval(".page[data-page='2'] canvas", (c) => c.width > 100), "又回到第 2 頁");
+  // 只用鍵盤框：F、Enter 放框、方向鍵移動、Shift＋方向鍵改大小、Enter、選是什麼
+  const key = async (...ks) => { for (const k of ks) await page.keyboard.press(k); };
+  await key("f", "Enter"); await page.waitForSelector(".frame"); const f0 = await page.evaluate(() => { const s = document.querySelector(".frame").style; return [s.left, s.top, s.width, s.height].map(parseFloat); });
+  await key("ArrowRight", "ArrowUp", "ArrowUp", "Shift+ArrowLeft", "Shift+ArrowDown"); assert.deepEqual(await page.evaluate(() => { const s = document.querySelector(".frame").style; return [s.left, s.top, s.width, s.height].map((x) => Math.round(parseFloat(x))); }), [f0[0] + 1, f0[1] - 2, f0[2] - 1, f0[3] + 1].map(Math.round));
+  await key("Escape"); assert.equal(await page.$(".frame"), null); await key("Enter", "Enter"); await page.waitForSelector(".pick"); assert.equal(await page.evaluate(() => document.activeElement.dataset.kind), "q");
+  await key("Tab", "Tab"); assert.equal(await page.evaluate(() => document.activeElement.dataset.kind), "fig"); await key("Enter");
+  const byKey = await until(() => page.evaluate(() => LemmaStore.all("card").filter((c) => c.kind === "fig")[0]), "用鍵盤框的圖收好"); assert.ok(byKey.pic && byKey.page === 2);
+  await page.evaluate((id) => LemmaStore.drop(id), byKey.id); await page.reload(); await page.waitForSelector(".reader[data-ready]"); await page.click(".num"); await page.keyboard.type("2"); await page.keyboard.press("Enter"); await until(() => page.$eval(".page[data-page='2'] canvas", (c) => c.width > 100), "第 2 頁又畫好");
   await frame(2, "q");
   const q = await until(() => page.evaluate(() => LemmaStore.all("card").filter((c) => c.kind === "q")[0]), "題目收好");
   assert.match(q.text, /superconductor fills/); assert.ok(q.pic && q.page === 2 && q.rect);
@@ -216,6 +236,10 @@ async function desktop(browser, kind) {
   await go(page, "#/card/" + fig); await page.click("[data-act=plot]"); await page.waitForSelector(".stage-in[data-ready]");
   const tap = async (x, y) => { await page.locator("h1").scrollIntoViewIfNeeded(); const b = await page.locator(".stage-in canvas").first().boundingBox(); await page.mouse.move(b.x + x / 900 * b.width, b.y + y / 640 * b.height); await page.mouse.down(); await page.mouse.up(); };
   for (const [x, y, v] of [[90, 560, "0"], [860, 560, "300"], [90, 560, "0"], [90, 30, "1"]]) { await tap(x, y); await page.keyboard.type(v); await page.keyboard.press("Tab"); }
+  // 不用滑鼠：Enter 叫出準星、方向鍵、Enter 放下
+  const axes0 = await page.evaluate((id) => LemmaStore.get(id).axes, fig); await page.focus(".stage-in"); await page.keyboard.press("Enter"); await page.waitForSelector(".aim"); await page.keyboard.press("ArrowRight"); await page.keyboard.press("Shift+ArrowUp"); await page.keyboard.press("Enter");
+  const put = await page.evaluate((id) => LemmaStore.get(id).axes, fig); assert.equal(put.filter((a, i) => Math.abs(a.x - axes0[i].x) > 1e-4 && Math.abs(a.y - axes0[i].y) > 1e-3).length, 1, "鍵盤放了一個刻度 " + JSON.stringify([axes0, put]));
+  await page.evaluate(([id, axes]) => LemmaStore.put(Object.assign({}, LemmaStore.get(id), { axes })), [fig, axes0]); await page.evaluate(() => LemmaStore.settled()); await page.reload(); await page.waitForSelector(".stage-in[data-ready]"); if (await page.$('[data-mode="axes"]')) await page.click('[data-mode="axes"]');
   await layout(page, kind + " 圖的刻度"); await page.click('[data-mode="auto"]'); await tap(475, 295); await page.waitForSelector("[data-act=copy-table]");
   const read = await page.evaluate((id) => { const c = LemmaStore.get(id), f = LemmaDigit.frame(c.axes), v = LemmaDigit.values(f, [[c.curves[0].p[400], c.curves[0].p[401]]], 900, 640)[0]; return [c.curves[0].p.length, Math.abs(v[1] - (0.1 + 0.8 * v[0] / 300))]; }, fig); assert.ok(read[0] > 1000 && read[1] < 0.01, "讀出來差 " + read);
   await page.fill('textarea[aria-label="我的數據"]', "T,R\n60.1234567,0.27\n150,0.52\n240,0.72"); assert.match(await page.textContent("[data-compare]"), /重疊的 3 點.*平均高 0\.0/); await layout(page, kind + " 圖的表格"); await page.locator("h1").scrollIntoViewIfNeeded(); await shot(page, kind + "-電腦-從圖讀數據");
