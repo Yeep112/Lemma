@@ -2,7 +2,7 @@
  * 第一次打開時把畫面需要的檔都存起來，之後沒有網路也打得開。資料不在這裡：書、筆記在 IndexedDB（store.js）。
  * 版本號和 release.json、version.js 一樣（tests/test_repo.py 會檢查）；換版本 = 換一個快取、舊的刪掉。 */
 "use strict";
-var VERSION = "0.1.0";
+var VERSION = "0.1.1";
 var CACHE = "lemma-" + VERSION;
 var FILES = [
   "./", "index.html", "style.css", "version.js", "spec.js", "terms.js", "core.js", "check.js", "art.js", "store.js", "sync.js", "qr.js", "demo.js", "ui.js", "read.js", "topic.js", "digit.js", "plot.js", "app.js", "pdf.mjs", "manifest.webmanifest",

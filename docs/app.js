@@ -431,6 +431,7 @@
   }
 
   // ------------------------------------------------------------ 設定
+  var HOME = "github.com/Yeep112/Lemma";
   var TONES = [["rose", "櫻花", "#fbe3ec"], ["mint", "薄荷", "#ddf3ea"], ["sky", "天空", "#dceefb"], ["lav", "薰衣草", "#ece6fb"], ["lemon", "檸檬", "#fff3d6"]];
   function viewSettings() {
     function choice(label, key, or, list) { return h("div", { "class": "stack" }, h("span", { "class": "sub" }, label), h("div", { "class": "chips", role: "group", "aria-label": label }, list.map(function (o) { return h("button", { "class": "chip", "aria-pressed": String(S.pref(key, or) === o[0]), css: o[2] ? { background: o[2], color: "#2b2440", "box-shadow": S.pref(key, or) === o[0] ? "0 0 0 3px var(--hot)" : "none" } : {}, click: function () { S.setPref(key, o[0]); look(); render(); } }, o[1]); }))); }
@@ -444,10 +445,21 @@
       Y.on ? part("和電腦同步", phoneSide()) : S.pc && !S.demo ? part("手機", pcSide()) : null, S.pc && !S.demo ? part("Claude", aiSide()) : null,
       part("科目", [h("p", { "class": "sub" }, "內建九科，也可以自己加。"), h("div", { "class": "chips" }, subjects().map(function (s) { return s.own ? h("button", { "class": "chip", click: function () { editSubject(s.id); } }, s.name + " ✎") : h("span", { "class": "tag" }, s.name); }), btn("＋ 加一科", function () { editSubject(""); }))]),
       part("資料", [S.pc ? [h("p", {}, "放在這台電腦的 " + S.info.dataDir), S.info.place === "sync" && h("p", { "class": "sub" }, "這個資料夾會同步：那個空間的管理者和一起用的人看得到。"), h("div", { "class": "row" }, btn("打開資料夾", function () { S.api("/api/open-folder", {}); }), btn("換資料夾…", moveFolder, "", { "data-act": "folder" }), !S.info.dataDirIsDefault && btn("搬回原本的位置", function () { askMove({ do: "default" }); }, "quiet"))] : h("p", {}, Y.on ? "這支手機留一份，沒有網路也看得到；電腦上也有一份。" : "只存在這台裝置的瀏覽器裡。移除主畫面的圖示、清除網站資料，內容就不在了，所以請偶爾匯出備份。"), space,
-        h("div", { "class": "row" }, btn("匯出備份", function () { S.backup().then(function (b) { U.save(b, "lemma-backup-" + today() + ".json"); }); }), btn("匯入備份", function () { U.choose(".json,application/json", false, function (f) { f.text().then(S.restore).then(function (r) { U.toast("放回 " + r.items + " 項、" + r.pics + " 張圖"); render(); }, function (e) { U.toast(e.message); }); }); })), h("p", { "class": "sub" }, "備份有筆記、題目、解答、複習進度和圖，沒有書的 PDF，也沒有加密。匯入是合併，不會蓋掉比較新的。")]),
+        h("div", { "class": "row" }, btn("匯出備份", function () { S.backup().then(function (b) { U.save(b, "lemma-backup-" + today() + ".json"); }); }), btn("匯入備份", function () { U.choose(".json,application/json", false, function (f) { f.text().then(S.restore).then(function (r) { U.toast("放回 " + r.items + " 項、" + r.pics + " 張圖"); render(); }, function (e) { U.toast(e.message); }); }); })), h("p", { "class": "sub" }, "備份有筆記、題目、解答、複習進度和圖，沒有書的 PDF，也沒有加密。匯入是合併，不會蓋掉比較新的。"),
+        S.pc ? h("details", { "data-wipe": "pc" }, h("summary", {}, "怎麼全部刪掉"), U.lines([S.info.ai !== "off" && "先在上面「Claude」那一欄關掉連線。", "把 Lemma 關掉（右下角有小圖示的話，也在那裡結束）。", "刪掉放資料的資料夾：" + S.info.dataDir, !S.info.dataDirIsDefault && "換過資料夾的話，原本那一份還在，也要自己刪。", "刪掉 %LOCALAPPDATA%\\Lemma（設定、每天的備份）。", "和手機同步過的話，手機上那一份要在手機的 Lemma 裡刪。"].filter(Boolean))) : !S.demo && h("div", { "class": "row" }, btn("把這台裝置上的全部刪掉…", wipe, "quiet", { "data-act": "wipe" }))]),
       part("誰看得到我的資料", [U.lines(["書、筆記、題目只在你自己的裝置。頁面被瀏覽器的規則限制成只能連自己，連不到別的網站。", S.pc && S.info.ai === "all" ? "Claude 的連線開著：看得到待解的題目（字和圖）、推導用到的式子、你改過要它重解的假設、它自己那些檢查的結果、你勾了「給 Claude 看」的筆記，和它們的書名、頁碼。送出去的收不回來。" : S.pc && S.info.ai === "in" ? "Claude 的連線只收不給：解好的題目可以存進來，它看不到 Lemma 裡的東西。" : "沒有接 AI。只有你自己按「複製」、自己貼過去的東西，AI 才看得到。", "Yeep Hub 的卡片只有幾題的數字，沒有書名和題目。", S.pc ? (S.info.lock === "on" ? "Windows 防火牆擋著 Lemma 往外的連線。" : "想讓 Windows 直接擋住 Lemma 往外的連線：雙擊資料夾裡的「設定防火牆.bat」（只要一次）。") : "換手機、弄丟手機：拿到你解鎖的手機的人就看得到。"])]),
-      part("關於", [h("p", {}, "Lemma v" + root.LEMMA_VERSION), h("details", {}, h("summary", {}, "這版有哪些新功能"), (root.LEMMA_NEWS || []).slice(0, 3).map(function (v) { return [h("p", { "class": "label" }, "v" + v.version + "・" + v.date), U.lines(v.notes)]; })), h("details", {}, h("summary", {}, "用到的開源程式和字型"), U.lines(["pdf.js（Mozilla，Apache-2.0）：畫 PDF 的頁面", "KaTeX（MIT）：顯示公式", "jf open 粉圓的部分字集（SIL OFL 1.1）：介面的字型", "FSRS：公開的複習排程方法"]))])]);
+      part("關於", [h("p", {}, "Lemma v" + root.LEMMA_VERSION + "・Yeep112 做的・免費，不用註冊"), h("p", { "class": "sub" }, "開放原始碼（MIT 授權），不提供擔保：解答和驗算可能有錯，重要的請自己再確認一次。"), h("div", { "class": "stack" }, h("p", {}, "回報問題、隱私的完整說明、授權全文都在 "), h("code", { "class": "path" }, HOME), h("div", { "class": "row" }, btn("複製網址", function () { copied(U.copy(HOME), "複製好了，貼到瀏覽器的網址列"); })), h("p", { "class": "sub" }, "在 Issues 寫的每個人都看得到，請不要貼課本的內容或個人資料。")), h("details", {}, h("summary", {}, "這版有哪些新功能"), (root.LEMMA_NEWS || []).slice(0, 3).map(function (v) { return [h("p", { "class": "label" }, "v" + v.version + "・" + v.date), U.lines(v.notes)]; })), h("details", {}, h("summary", {}, "用到的開源程式和字型"), U.lines(["pdf.js（Mozilla，Apache-2.0）：畫 PDF 的頁面", "KaTeX（MIT）：顯示公式", "jf open 粉圓的部分字集（SIL OFL 1.1）：介面的字型", "FSRS：公開的複習排程方法"]))])]);
     return "設定";
+  }
+  function wipe() {
+    U.dialog("全部刪掉？", function (close) {
+      var sure = h("input", { type: "checkbox" }), wait = h("p", { "class": "sub", role: "status" }), go = btn("全部刪掉", function () {
+        go.disabled = true; wait.textContent = "刪除中…";
+        S.wipe().then(function () { root.location.hash = ""; root.location.reload(); }, function (e) { wait.textContent = e.message; go.disabled = !sure.checked; });
+      }, "", { disabled: true, "data-act": "wipe-go" });
+      sure.addEventListener("change", function () { go.disabled = !sure.checked; });
+      return [h("p", {}, "這台裝置上的書、筆記、題目、解答、複習進度和設定都會不見，救不回來。" + (Y.on ? "和電腦的配對也會拿掉；電腦上的那一份不會動。" : "")), h("p", { "class": "sub" }, "想留著的話，先按「匯出備份」（沒有書的 PDF）。"), h("label", { "class": "row" }, sure, "我知道刪掉就沒有了"), wait, h("div", { "class": "row end" }, btn("先不要", close, "hot"), go)];
+    });
   }
   /** 換資料夾：先選，說清楚會怎樣，按了才搬（電腦那邊也只搬到剛剛選的那一個）。 */
   function moveFolder() { askMove({ do: "pick" }); }

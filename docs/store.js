@@ -9,7 +9,7 @@
   function meta(name) { var m = doc.querySelector('meta[name="' + name + '"]'), v = m ? m.getAttribute("content") : ""; return /^__LEMMA_/.test(v) ? "" : v; }
   var KEY = meta("lemma-pc"), WIN = Math.random().toString(36).slice(2, 12);
   var S = { map: {}, pc: !!KEY, synced: meta("lemma-sync") === "1", info: {}, rev: 0, device: "", problem: "", on: function () {}, held: {} };
-  var PART = 1048576, prefs = {}, urls = {}, db = null, opening = null, queue = Promise.resolve();
+  var PART = 1048576, prefs = {}, urls = {}, db = null, opening = null, unsent = Object.create(null), queue = Promise.resolve();
 
   // ------------------------------------------------------------ 電腦
   function api(path, body, opt) {
@@ -81,6 +81,16 @@
     if (S.pc) return api("/api/put", { items: items }).then(function (r) { S.rev = Math.max(S.rev, r.rev); });
     return tx("items", "readwrite", function (s) { items.forEach(function (it) { s.put(it, it.id); }); });
   }
+  /** 還沒存進去的一次寫完；寫不進去的留著，下一次存的時候再試。 */
+  function flush() {
+    var list = Object.keys(unsent).map(function (id) { return unsent[id]; });
+    return list.length ? write(list).then(function () { list.forEach(function (it) { if (unsent[it.id] === it) delete unsent[it.id]; }); }) : Promise.resolve();
+  }
+  /** 剛改完就關掉視窗、重新整理：排著隊的趁關掉之前送出去（瀏覽器最多讓它帶 64 KB）。 */
+  function lastWords() {
+    var room = 60000, list = Object.keys(unsent).map(function (id) { return unsent[id]; }).sort(function (a, b) { return b.u - a.u; }).filter(function (it) { var n = JSON.stringify(it).length * 3; if (n > room) return false; room -= n; return true; });
+    if (list.length) api("/api/put", { items: list }, { last: 1 }).catch(function () {});
+  }
   /** 存一項或好幾項：畫面馬上是新的，後面再寫進去；寫不進去會說。回傳整理好的第一項。 */
   S.put = function (list) {
     var now = Date.now(), items = (Array.isArray(list) ? list : [list]).map(function (it) {
@@ -88,7 +98,8 @@
       return C.clean(Object.assign({ c: now }, it, { u: Math.max(now, old ? old.u + 1 : 0), by: S.device }));
     }).filter(Boolean);
     C.merge(S.map, items, now);
-    queue = queue.then(function () { return write(items); }).then(function () { S.problem = ""; }, function (e) { S.problem = "剛剛的還沒存進去：" + e.message; }).then(function () { S.on("save"); });
+    items.forEach(function (it) { unsent[it.id] = it; });
+    queue = queue.then(flush).then(function () { S.problem = ""; }, function (e) { S.problem = "剛剛的還沒存進去：" + e.message; }).then(function () { S.on("save"); });
     return items[0];
   };
   S.drop = function (id) { var it = S.map[id]; if (it) S.put({ id: id, t: it.t, c: it.c, x: 1 }); };
@@ -101,6 +112,13 @@
   };
 
   // ------------------------------------------------------------ 偏好
+  /** 這台裝置上的全部刪掉（網站版；電腦版的在資料夾裡，由使用者自己刪）。 */
+  S.wipe = function () {
+    return queue.then(function () {
+      if (db) { db.close(); db = null; }
+      return new Promise(function (ok, no) { var r = root.indexedDB.deleteDatabase("lemma"); r.onsuccess = ok; r.onerror = function () { no(r.error); }; r.onblocked = function () { no(new Error("Lemma 還開在別的分頁，先把那些關掉再試一次。")); }; });
+    }).then(function () { prefs = {}; try { root.localStorage.removeItem("lemma-ui"); } catch (e) { /* 本來就沒有 */ } });
+  };
   S.pref = function (k, or) { return prefs[k] === undefined ? or : prefs[k]; };
   S.setPref = function (k, v) {
     prefs[k] = String(v);
@@ -212,7 +230,7 @@
     root.setInterval(function () { if (S.info.ai === "all") alive(); }, 1500);      // Claude 在等驗算的結果時不用等到五秒
     doc.addEventListener("visibilitychange", function () { if (!doc.hidden) pull(true); });
     root.addEventListener("focus", function () { pull(true); });
-    root.addEventListener("pagehide", function () { api("/api/bye", { w: WIN }, { last: 1 }).catch(function () {}); });
+    root.addEventListener("pagehide", function () { lastWords(); api("/api/bye", { w: WIN }, { last: 1 }).catch(function () {}); });
     root.addEventListener("pageshow", function (e) { if (e.persisted) alive(); });
   }
 

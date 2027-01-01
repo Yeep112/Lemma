@@ -217,6 +217,7 @@ dialog { box-shadow: 8px 8px 0 var(--shade); }
 .stage-in svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .stage-in .ax path { stroke: #c2185b; stroke-width: 1.6; fill: none; vector-effect: non-scaling-stroke; } .stage-in .ax text { fill: #c2185b; font-family: var(--font); paint-order: stroke; stroke: #fff; stroke-width: 3px; }
 .stage-in .ax.at path { stroke-width: 3; }
+.stage-in .aim { stroke: #1f5fa8; stroke-width: 2; stroke-dasharray: 5 4; fill: none; vector-effect: non-scaling-stroke; }
 .stage-in .cv { fill: none; stroke-width: 1.8; stroke-opacity: 0.65; vector-effect: non-scaling-stroke; } .stage-in .cv.at { stroke-width: 3.2; stroke-opacity: 0.85; }
 .stage-in .me { fill: #ffd85a; stroke: #2b2440; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
 .loupe { position: absolute; z-index: 2; border: 2.5px solid #2b2440; border-radius: 50%; background: #fff; pointer-events: none; }

@@ -280,6 +280,14 @@ class PageTest(unittest.TestCase):
     def test_github_pages_serves_the_folder_as_is(self):
         self.assertTrue(os.path.isfile(os.path.join(ROOT, "docs", ".nojekyll")))
 
+    def test_the_twenty_things_are_all_answered(self):
+        """給別人用之前的 20 件事：一項一列，只有「有」「不適用」，每一項都寫了在哪裡或為什麼。"""
+        rows = re.findall(r"^\|\s*(\d+)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*([^|]*?)\s*\|\s*$", read("docs/上線檢查.md"), re.M)
+        self.assertEqual([int(n) for n, *_ in rows], list(range(1, 21)))
+        for n, name, state, why in rows:
+            self.assertIn(state, ("有", "不適用"), name)
+            self.assertGreater(len(why), 5, name)
+
     def test_every_colour_choice_is_readable(self):
         """每種顏色、深淺：字和底的對比至少 4.5（說明的小字、按鈕、每一種漫畫格子的底色都算）。"""
         css = read("docs/style.css")
